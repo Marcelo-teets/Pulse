@@ -38,7 +38,7 @@ critical.forEach(exists);
 
 const manifest = JSON.parse(read("extensions/linkedin-capture/manifest.json"));
 assert.equal(manifest.manifest_version, 3);
-assert.equal(manifest.version, "0.9.2");
+assert.equal(manifest.version, "0.9.3");
 assert.ok(manifest.permissions.includes("scripting"));
 assert.ok(manifest.content_scripts.some((x) => x.matches.some((m) => m.includes("linkedin.com/in/"))));
 
@@ -273,6 +273,7 @@ const fullQa = read(".github/workflows/full-qa.yml");
 assert.ok(fullQa.includes("Bundle Neon LinkedIn Function"), "Full QA must compile Neon Function");
 assert.ok(fullQa.includes("Bundled LinkedIn API end-to-end"), "Full QA must execute the bundled LinkedIn API against Postgres");
 assert.ok(fullQa.includes("pulse-linkedin-api-v0.8.1"), "Full QA must publish Neon Function artifact");
+assert.ok(fullQa.includes("node scripts/test-linkedin-outbox.mjs"), "Missing outbox regression suite in Full QA");
 assert.ok(fullQa.includes("path: dist/linkedin-capture/**"), "extension artifact must expose manifest at archive root");
 assert.ok(!fullQa.includes("zip -r pulse-linkedin-capture"), "extension artifact must not be nested in a second ZIP");
 
@@ -291,9 +292,9 @@ for (const file of scanFiles) {
 }
 
 const extensionReadme = read("extensions/linkedin-capture/README.md");
-assert.ok(extensionReadme.includes("v0.9.2"), "extension README version is stale");
+assert.ok(extensionReadme.includes("v0.9.3"), "extension README version is stale");
 const architecture = read("docs/linkedin-capture-architecture.md");
-assert.ok(architecture.includes("v0.9.2"), "architecture extension version is stale");
+assert.ok(architecture.includes("v0.9.3"), "architecture extension version is stale");
 assert.ok(architecture.includes("API v0.8.1"), "architecture API version is stale");
 
 console.log("Pulse full structural QA: OK");
