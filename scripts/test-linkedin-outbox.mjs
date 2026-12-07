@@ -15,7 +15,7 @@ function harness(){
   async setAccessLevel(){}
  });
  const chrome={
-  runtime:{getManifest:()=>({version:"0.9.3"}),onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener(){}}},
+  runtime:{getManifest:()=>({version:"0.9.4"}),onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener(){}}},
   storage:{local:storage(local),session:storage(session)},
   action:{async setBadgeText(){},async setBadgeBackgroundColor(){}},
   alarms:{async create(){},onAlarm:{addListener(){}}},
@@ -85,3 +85,19 @@ const enqueue=(h,id)=>h.exec("enqueue("+JSON.stringify(payload(id))+")");
  assert.equal(h.exec('safeEndpoint("http://br-delicate-glade-b46j1hyc-linkedin.compute.c-6.us-east-2.aws.neon.tech/")'),ENDPOINT);
 }
 console.log("Pulse outbox QA: 6 scenarios passed");
+
+{
+ const h=harness();
+ const decide=(expected,actual,n1,n2)=>h.exec("companyRedirectDecision("+[expected,actual,n1,n2].map(JSON.stringify).join(",")+")");
+ const expected="https://www.linkedin.com/company/12345",actual="https://www.linkedin.com/company/acme";
+ assert.equal(decide(expected,expected,"Acme","Acme"),"same");
+ assert.equal(decide(expected,actual,"Ácme","Acme"),"review");
+ assert.equal(decide(expected,actual,"Acme","Other"),"blocked");
+ assert.equal(decide(expected,"","Acme","Acme"),"blocked");
+ assert.equal(decide(expected,actual,"Acme",""),"blocked");
+ await h.exec('setState({status:"review_blocked",payload:{}})');
+ await assert.rejects(h.exec("saveCurrent({},true)"),/Empresa não confirmada/);
+ await h.exec('setState({status:"ready",redirectReview:true,payload:{}})');
+ await assert.rejects(h.exec("saveCurrent({},false)"),/Confirme o endereço/);
+}
+console.log("Pulse redirect QA: 7 assertions passed");
