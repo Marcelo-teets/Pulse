@@ -42,6 +42,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Dependency vulnerability audit
+        id: dependency_audit
+        continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
       - name: Structural QA
         run: node scripts/qa-full.mjs
@@ -83,3 +85,11 @@ jobs:
         with:
           name: pulse-full-qa-extension-v0.9.3
           path: dist/linkedin-capture/**
+
+      - name: Security gate (fail even when functional QA passes)
+        if: always()
+        run: |
+          if [ "${{ steps.dependency_audit.outcome }}" != "success" ]; then
+            echo "Dependency vulnerabilities remain: release is blocked."
+            exit 1
+          fi
