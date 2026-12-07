@@ -38,7 +38,7 @@ critical.forEach(exists);
 
 const manifest = JSON.parse(read("extensions/linkedin-capture/manifest.json"));
 assert.equal(manifest.manifest_version, 3);
-assert.equal(manifest.version, "0.9.3");
+assert.equal(manifest.version, "0.9.5");
 assert.ok(manifest.permissions.includes("scripting"));
 assert.ok(manifest.content_scripts.some((x) => x.matches.some((m) => m.includes("linkedin.com/in/"))));
 
@@ -83,7 +83,7 @@ for (const marker of [
   "chrome.scripting.executeScript",
   "companyAboutUrl"
 ]) assert.ok(bg.includes(marker), `missing background safeguard: ${marker}`);
-assert.ok(bg.includes("companyIdentityUrl(actual.url||\"\")!==expected") && bg.includes("function companyIdentityUrl("), "canonical LinkedIn company identity guard missing");
+assert.ok(bg.includes("companyRedirectDecision(expected,identity,fallbackName,candidate.company_name)") && bg.includes("companyIdentityUrl(final.url||\"\")!==best.linkedin_url") && bg.includes('state.status==="review_blocked"') && bg.includes("function companyIdentityUrl("), "canonical LinkedIn company identity guard missing");
 assert.ok(bg.includes("nome canônico da empresa"), "canonical company-name reconciliation missing");
 assert.ok(bg.includes("safeEndpoint"), "API endpoint allowlist guard missing");
 assert.ok(bg.includes("resolveCanonical"), "extension must resolve canonical identity before company scraping");
@@ -292,9 +292,9 @@ for (const file of scanFiles) {
 }
 
 const extensionReadme = read("extensions/linkedin-capture/README.md");
-assert.ok(extensionReadme.includes("v0.9.3"), "extension README version is stale");
+assert.ok(extensionReadme.includes("v0.9.5"), "extension README version is stale");
 const architecture = read("docs/linkedin-capture-architecture.md");
-assert.ok(architecture.includes("v0.9.3"), "architecture extension version is stale");
+assert.ok(architecture.includes("v0.9.5"), "architecture extension version is stale");
 assert.ok(architecture.includes("API v0.8.1"), "architecture API version is stale");
 
 console.log("Pulse full structural QA: OK");
