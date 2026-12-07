@@ -15,7 +15,7 @@ function harness(){
   async setAccessLevel(){}
  });
  const chrome={
-  runtime:{getManifest:()=>({version:"0.9.4"}),onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener(){}}},
+  runtime:{getManifest:()=>({version:"0.9.5"}),onInstalled:{addListener(){}},onStartup:{addListener(){}},onMessage:{addListener(){}}},
   storage:{local:storage(local),session:storage(session)},
   action:{async setBadgeText(){},async setBadgeBackgroundColor(){}},
   alarms:{async create(){},onAlarm:{addListener(){}}},

@@ -214,7 +214,7 @@ const danielHrefLess = capture({name:"Daniel Brandão",title:"Founder | CEO | Ba
 assert.equal(danielHrefLess.ok, true);
 assert.equal(danielHrefLess.profile.full_name, "Daniel Brandão");
 assert.equal(danielHrefLess.profile.current_company, "VitalCura");
-assert.equal(danielHrefLess.profile._company_url, "");
+assert.equal(danielHrefLess.profile._company_url, "https://www.linkedin.com/company/vitalcura");
 
 const schoolFirst = capture({name:"Daniel Brandão",title:"Founder | CEO | Banker | Board Member | CFO | Cyclist",place:"Brasil",company:"VitalCura",slug:"vitalcura",unrelated:"Outra empresa",modern:true,companyAsButton:true,school:"Universidade de São Paulo",schoolFirst:true,includeExperience:true});
 assert.equal(schoolFirst.ok, true);
@@ -251,3 +251,14 @@ for (let i=0;i<40;i++) {
  assert.equal(actual.profile.current_title,title);
 }
 console.log("Extractor: 40 synthetic DOM variants OK; real LinkedIn validation still required.");
+
+const twoPartLocation=capture({name:"QA Pessoa",title:"COO @ Empresa Alfa | Experiência em tecnologia",place:"Rio de Janeiro, Brasil",company:"Empresa Alfa",slug:"qa-alfa",unrelated:"Outra",modern:true,companyAsButton:true,school:"Universidade Exemplo",includeExperience:true});
+assert.equal(twoPartLocation.ok,true);
+assert.equal(twoPartLocation.profile.location,"Rio de Janeiro, Brasil");
+assert.equal(twoPartLocation.profile.current_company,"Empresa Alfa");
+assert.equal(twoPartLocation.profile._company_url,"https://www.linkedin.com/company/qa-alfa");
+const englishLocation=capture({name:"QA Person",title:"COO at Acme | Technology",place:"Boston, United States",company:"Acme",slug:"qa-acme",unrelated:"Other",modern:true,companyAsButton:true,includeExperience:true});
+assert.equal(englishLocation.ok,true);
+assert.equal(englishLocation.profile.location,"Boston, United States");
+assert.equal(englishLocation.profile.current_company,"Acme");
+console.log("New regression: two-part locations and headline affiliation PT/EN");

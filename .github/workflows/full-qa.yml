@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, "fix/company-redirect-v0.9.4", "feat/pulse-qa-intelligence-2026-10-13"]
   workflow_dispatch:
 
 concurrency:
@@ -83,7 +83,7 @@ jobs:
         run: node scripts/build-linkedin-extension.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: pulse-full-qa-extension-v0.9.3
+          name: pulse-full-qa-extension-v0.9.5
           path: dist/linkedin-capture/**
 
       - name: Security gate (fail even when functional QA passes)
