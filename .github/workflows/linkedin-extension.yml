@@ -6,6 +6,7 @@ on:
       - "extensions/linkedin-capture/**"
       - "scripts/validate-linkedin-extension.mjs"
       - "scripts/test-linkedin-extractor.mjs"
+      - "scripts/test-linkedin-outbox.mjs"
       - ".github/workflows/linkedin-extension.yml"
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "extensions/linkedin-capture/**"
       - "scripts/validate-linkedin-extension.mjs"
       - "scripts/test-linkedin-extractor.mjs"
+      - "scripts/test-linkedin-outbox.mjs"
       - ".github/workflows/linkedin-extension.yml"
 
 concurrency:
@@ -36,8 +38,9 @@ jobs:
       - run: node --check extensions/linkedin-capture/popup.js
       - run: node --check extensions/linkedin-capture/content.js
       - run: node scripts/test-linkedin-extractor.mjs
+      - run: node scripts/test-linkedin-outbox.mjs
       - run: node scripts/build-linkedin-extension.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: pulse-linkedin-capture-v0.9.2
+          name: pulse-linkedin-capture-v0.9.3
           path: dist/linkedin-capture/**
