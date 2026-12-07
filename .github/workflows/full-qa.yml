@@ -42,6 +42,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Dependency vulnerability audit
+        id: dependency_audit
+        continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
       - name: Structural QA
         run: node scripts/qa-full.mjs
@@ -54,8 +56,16 @@ jobs:
           node --check extensions/linkedin-capture/popup.js
       - name: LinkedIn extractor regressions
         run: node scripts/test-linkedin-extractor.mjs
+      - name: LinkedIn outbox reliability regressions
+        run: node scripts/test-linkedin-outbox.mjs
       - name: Authentication unit tests
         run: node scripts/test-auth.mjs
+      - name: Sheets identity regression tests
+        run: node scripts/test-sheets-company-match.mjs
+      - name: Google Sheets API connectivity state tests
+        run: node scripts/test-sheets-health.mjs
+      - name: Pulse quality and intelligence unit tests
+        run: node scripts/test-pulse-quality.mjs
       - name: Postgres integration tests
         run: node scripts/test-db-integration.mjs
       - name: Next.js production build
@@ -73,5 +83,13 @@ jobs:
         run: node scripts/build-linkedin-extension.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: pulse-full-qa-extension-v0.9.1
+          name: pulse-full-qa-extension-v0.9.3
           path: dist/linkedin-capture/**
+
+      - name: Security gate (fail even when functional QA passes)
+        if: always()
+        run: |
+          if [ "${{ steps.dependency_audit.outcome }}" != "success" ]; then
+            echo "Dependency vulnerabilities remain: release is blocked."
+            exit 1
+          fi
