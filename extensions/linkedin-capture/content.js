@@ -256,7 +256,7 @@
     const expectedKey = companyKey(expectedCompany);
     if (!expectedKey) return { current_title: headline, current_company: expectedCompany || "", company_url: "" };
 
-    const expRole = currentRole(headline);
+    const expRole = currentRole(headline, expectedCompany);
     if (expRole?.company_url && companyKey(expRole.current_company) === expectedKey) return expRole;
 
     for (const link of document.querySelectorAll('main a[href*="/company/"],a[href*="/company/"]')) {
@@ -333,21 +333,32 @@
     }
   }
 
-  function currentRole(headline) {
+  function currentRole(headline, preferredCompany = "") {
     const exp = document.querySelector("main #experience")?.closest("section") || section(["Experiência", "Experience"]);
     if (exp) {
       const companyLinks = [...exp.querySelectorAll('a[href*="/company/"]')];
+      const candidates = [];
       for (const link of companyLinks) {
         const card = link.closest("li") || link.parentElement?.closest("li") || link.parentElement;
         if (!card) continue;
         const cardLines = lines(card).slice(0, 16);
-        const body = cardLines.join(" ");
-        const isCurrent = /(?:^|\s)(?:presente|present|o momento|atual)(?:\s|$)/i.test(body);
+        // Current status must be grounded in a visible date range, not prose.
+        const isCurrent = cardLines.some(line =>
+          /\b(?:19|20)\d{2}\b.*(?:[-–—]|\bto\b|\baté\b)\s*(?:presente|present|o momento|atual)(?=\s*(?:[·•]|$))/i.test(line)
+        );
         if (!isCurrent) continue;
         const company = cleanCompany((txt(link) || attr(link, "aria-label") || attr(link.querySelector("img"), "alt")).split(" · ")[0]);
-        const likelyTitle = cleanTitle(cardLines.find((x) => x !== company && !/(presente|present|\b20\d{2}\b|tempo integral|full[- ]?time|localidade|location|meses|anos|yrs|mos)/i.test(x)) || "");
-        if (company && companyUrl(link.href)) return { current_title: likelyTitle || headline, current_company: company, company_url: companyUrl(link.href) };
+        // Keep the structured title verbatim; "Especialista em Crédito" is not an employer suffix.
+        const likelyTitle = cardLines.find(x =>
+          companyKey(x.split(" · ")[0]) !== companyKey(company) &&
+          !looksLikeLocation(x) && !isNoise(x) &&
+          !/(presente|present|\b(?:19|20)\d{2}\b|tempo integral|full[- ]?time|localidade|location|meses|anos|yrs|mos)/i.test(x)
+        ) || "";
+        const url = companyUrl(link.href);
+        if (company && url) candidates.push({ current_title: likelyTitle || headline, current_company: company, company_url: url });
       }
+      const preferred = candidates.find(role => companyKey(role.current_company) === companyKey(preferredCompany));
+      if (preferred || candidates[0]) return preferred || candidates[0];
     }
     const patterns = [/^(.+?)\s+(?:at|@)\s+(.+)$/i, /^(.+?)\s+(?:na|no|em)\s+(.+)$/i];
     for (const p of patterns) {
@@ -362,14 +373,10 @@
     const location = profileLocation(top);
     const headline = profileHeadline(top, full_name, location);
     const headerRole = topCardCompany(top, headline);
-    const experienceRole = currentRole(headline);
-    // A dated "Present" Experience entry with a canonical company link is
-    // stronger evidence than an ambiguous header chip (which may be a school).
-    const conflict = headerRole?.current_company && experienceRole?.current_company &&
-      companyKey(headerRole.current_company) !== companyKey(experienceRole.current_company);
-    const role = conflict && experienceRole.company_url
-      ? { ...experienceRole, current_title: headline }
-      : (headerRole || experienceRole);
+    const experienceRole = currentRole(headline, headerRole?.current_company);
+    // A dated current experience with a company link can resolve a header chip.
+    // Preserve the structured role instead of replacing it with a marketing headline.
+    const role = experienceRole.company_url ? experienceRole : (headerRole || experienceRole);
     if (!full_name) throw new Error("Não encontrei o nome no cabeçalho do perfil. Aguarde a página carregar.");
     if (!headline) throw new Error("Não encontrei o cargo/headline no cabeçalho do perfil. Aguarde a página carregar.");
     if (!role.current_company) throw new Error("Não encontrei a empresa atual no perfil.");
