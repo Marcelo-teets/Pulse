@@ -7,11 +7,13 @@ for (const f of required) {
 }
 const manifest = JSON.parse(fs.readFileSync(`${root}/manifest.json`, "utf8"));
 if (manifest.manifest_version !== 3) throw new Error("Manifest V3 required");
-if (manifest.version !== "0.9.2") throw new Error("Expected v0.9.2");
+if (manifest.version !== "0.9.3") throw new Error("Expected v0.9.3");
 const bg = fs.readFileSync(`${root}/background.js`, "utf8");
 for (const forbidden of ["BUILD_API_TOKEN","__PULSE_EXTENSION_TOKEN__","x-extension-token"]) {
   if (bg.includes(forbidden)) throw new Error(`Static legacy credential marker found: ${forbidden}`);
 }
+if (bg.includes("items.slice(-100)")) throw new Error("Outbox must never silently drop captured records");
+if (!bg.includes("mutateOutbox(") || !bg.includes("retryInFlight") || !bg.includes("retryOutbox(true)")) throw new Error("Safe outbox concurrency and manual retry missing");
 if (!bg.includes("PAIR_DEVICE") || !bg.includes("x-pulse-device-token")) throw new Error("Device pairing auth missing");
 if (!bg.includes("completePerson")) throw new Error("Profile completion guard missing");
 if (bg.includes("nameFromTitle")) throw new Error("Unsafe tab-title name fallback must not exist");
