@@ -161,35 +161,20 @@
   }
 
   function profileLocation(top) {
-    const candidates = [
-      ".text-body-small.inline.t-black--light.break-words",
-      "span.text-body-small.inline",
-      ".pv-text-details__left-panel span.text-body-small",
-      '[data-view-name="profile-card"] .text-body-small',
-      '.pv-text-details__left-panel span[aria-hidden="true"]'
-    ];
-    for (const s of candidates) {
-      for (const el of top.querySelectorAll(s)) {
-        const value = txt(el);
-        const cleaned = value.replace(/\s*[·•]\s*(?:Dados de contato|Contact info).*$/i, "");
-        if (cleaned && looksLikeLocation(cleaned) && !/(contato|contact info|seguidores|followers|conexões|connections|degree|grau)/i.test(cleaned)) return cleaned;
-      }
+    const clean = v => norm(v).replace(/\s*[·•|]?\s*(?:Dados de contato|Contact info).*$/i,"").replace(/[·•|]\s*$/,"").trim();
+    const valid = v => looksLikeLocation(v) && !/(contato|contact info|seguidores|followers|conexões|connections|degree|grau|experiência|experience|university|universidade)/i.test(v);
+    const candidates = [".text-body-small.inline.t-black--light.break-words","span.text-body-small.inline",".pv-text-details__left-panel span.text-body-small",'[data-view-name="profile-card"] .text-body-small','[data-anonymize="location"]'];
+    for (const selector of candidates) for (const el of top.querySelectorAll(selector)) {const v=clean(txt(el));if(valid(v))return v;}
+    // Do not filter contact labels before using them as position anchors.
+    const rows=lines(top);
+    for(let i=0;i<rows.length;i++){
+      if(!/(?:Dados de contato|Contact info)/i.test(rows[i]))continue;
+      const inline=clean(rows[i]);if(valid(inline))return inline;
+      if(i>0){const prev=clean(rows[i-1]);if(valid(prev))return prev;}
     }
-    const body = topCardLines(top).join(" · ");
-    const m = body.match(/([A-ZÀ-Ú][^·\n]{2,80},\s*[A-ZÀ-Ú][^·\n]{2,80},\s*(?:Brasil|Brazil|Portugal|United States|USA))/i);
-    if (m) return norm(m[1]);
-    const all = topCardLines(top);
-    const contactLine = all.find(x => /(?:Dados de contato|Contact info)/i.test(x));
-    if (contactLine) {
-      const inline = contactLine.replace(/\s*[·•]?\s*(?:Dados de contato|Contact info).*$/i, "").trim();
-      if (inline && looksLikeLocation(inline) && !/(seguidores|followers|conexões|connections)/i.test(inline)) return inline;
-      const contact = all.indexOf(contactLine);
-      if (contact > 0) {
-        const previous = all[contact - 1];
-        if (looksLikeLocation(previous) && !/(seguidores|followers|conexões|connections)/i.test(previous)) return previous;
-      }
-    }
-    return "";
+    // Classless layouts: a unique geographic line in the bounded top card.
+    const unique=[...new Set(rows.map(clean).filter(valid))];
+    return unique.length===1?unique[0]:"";
   }
 
   function profileHeadline(top, fullName, location) {
@@ -221,35 +206,38 @@
     if (/\b(?:seguidores|followers|conexões|connections)\b/i.test(value)) return "";
     return value;
   };
+  function headlineAffiliation(headline) {
+    const first=norm(headline).split(/\s*[|·•]\s*/)[0];
+    const match=first.match(/^(.+?)\s+(?:at|@|na|no|em)\s+(.+)$/i);
+    if(!match)return null;
+    const company=likelyAffiliationName(match[2]);
+    return company?{current_title:headline,current_company:company,company_url:""}:null;
+  }
   function topCardCompany(top, headline) {
-    const links = [...top.querySelectorAll('a[href*="/company/"]')];
-    for (const link of links) {
-      const company = cleanCompany((txt(link) || attr(link, "aria-label") || attr(link.querySelector("img"), "alt")).split(" · ")[0]);
-      const url = companyUrl(link.href);
-      if (company && url && !/^ver empresa$/i.test(company)) return { current_title: headline, current_company: company, company_url: url };
+    const hint=headlineAffiliation(headline), expected=companyKey(hint?.current_company);
+    const links=[...top.querySelectorAll('a[href*="/company/"]')].map(link=>{
+      const company=cleanCompany((txt(link)||attr(link,"aria-label")||attr(link.querySelector("img"),"alt")).split(" · ")[0]);
+      return {current_title:headline,current_company:company,company_url:companyUrl(link.href)};
+    }).filter(x=>x.current_company&&x.company_url&&!/^ver empresa$/i.test(x.current_company));
+    if(expected){
+      const exact=links.filter(x=>companyKey(x.current_company)===expected);
+      if(exact.length&&new Set(exact.map(x=>x.company_url)).size===1)return exact[0];
+      return hint;
     }
-
-    // LinkedIn's 2026 top card can render the current employer as a button/chip
-    // without an href. Preserve the visible employer name and resolve its URL
-    // from Experience in a background profile tab before saving.
-    for (const el of top.querySelectorAll('a,button,[role="button"]')) {
-      const href = attr(el, "href");
-      if (/\/school\//i.test(href)) continue;
-      const raw = txt(el) || attr(el, "aria-label") || attr(el.querySelector?.("img"), "alt");
-      const company = likelyAffiliationName(raw);
-      if (!company) continue;
-      if (companyKey(company) === companyKey(headline)) continue;
-      if (/^(?:foto do perfil|profile photo)/i.test(company)) continue;
-      const url = companyUrl(href);
-      return { current_title: headline, current_company: company, company_url: url };
+    if(links.length===1)return links[0];
+    if(links.length>1)return null;
+    // Href-less chips must look like affiliations, not arbitrary action buttons.
+    const chips=[];
+    for(const el of top.querySelectorAll('a,button,[role="button"],[role="link"]')){
+      const href=attr(el,"href");if(/\/school\//i.test(href))continue;
+      const raw=txt(el)||attr(el,"aria-label")||attr(el.querySelector?.("img"),"alt");
+      const name=likelyAffiliationName(raw);
+      if(!name||companyKey(name)===companyKey(headline)||/^(?:foto do perfil|profile photo|ver perfil|view profile|verificar|verify|premium|salvar|save|notificações|notifications|mensagens|messages|recursos|resources|editar|edit)/i.test(name)||/\b(?:university|universidade|school|faculdade|college|escola)\b/i.test(name))continue;
+      if(/(?:dados de contato|contact info|conexões|connections|seguidores|followers)/i.test(name))continue;
+      chips.push({current_title:headline,current_company:name,company_url:companyUrl(href)});
     }
-
-    const patterns = [/^(.+?)\s+(?:at|@)\s+(.+)$/i, /^(.+?)\s+(?:na|no|em)\s+(.+)$/i];
-    for (const p of patterns) {
-      const m = headline.match(p);
-      if (m) return { current_title: norm(m[1]), current_company: cleanCompany(m[2]), company_url: "" };
-    }
-    return null;
+    const distinct=[...new Map(chips.map(x=>[companyKey(x.current_company),x])).values()];
+    return distinct.length===1?distinct[0]:null;
   }
 
   function resolveCompanyLink(expectedCompany, headline = "") {
@@ -259,13 +247,16 @@
     const expRole = currentRole(headline);
     if (expRole?.company_url && companyKey(expRole.current_company) === expectedKey) return expRole;
 
-    for (const link of document.querySelectorAll('main a[href*="/company/"],a[href*="/company/"]')) {
-      const raw = txt(link) || attr(link, "aria-label") || attr(link.querySelector?.("img"), "alt");
-      const company = cleanCompany(String(raw || "").split(" · ")[0]);
-      if (companyKey(company) === expectedKey) {
-        return { current_title: expRole?.current_title || headline, current_company: company || expectedCompany, company_url: companyUrl(link.href) };
-      }
+    const top=profileTopCard(),exp=document.querySelector("main #experience")?.closest("section")||section(["Experiência","Experience"]);
+    const links=[...top.querySelectorAll('a[href*="/company/"]'),...(exp?[...exp.querySelectorAll('a[href*="/company/"]')]:[])];
+    const matches=[];
+    for(const link of links){
+      const raw=txt(link)||attr(link,"aria-label")||attr(link.querySelector?.("img"),"alt");
+      const company=cleanCompany(String(raw||"").split(" · ")[0]),url=companyUrl(link.href);
+      if(url&&companyKey(company)===expectedKey)matches.push(url);
     }
+    const urls=[...new Set(matches)];
+    if(urls.length===1)return {current_title:headline,current_company:expectedCompany,company_url:urls[0]};
     return { current_title: expRole?.current_title || headline, current_company: expectedCompany, company_url: "" };
   }
 
@@ -335,6 +326,7 @@
 
   function currentRole(headline) {
     const exp = document.querySelector("main #experience")?.closest("section") || section(["Experiência", "Experience"]);
+    const candidates=[];
     if (exp) {
       const companyLinks = [...exp.querySelectorAll('a[href*="/company/"]')];
       for (const link of companyLinks) {
@@ -346,13 +338,19 @@
         if (!isCurrent) continue;
         const company = cleanCompany((txt(link) || attr(link, "aria-label") || attr(link.querySelector("img"), "alt")).split(" · ")[0]);
         const likelyTitle = cleanTitle(cardLines.find((x) => x !== company && !/(presente|present|\b20\d{2}\b|tempo integral|full[- ]?time|localidade|location|meses|anos|yrs|mos)/i.test(x)) || "");
-        if (company && companyUrl(link.href)) return { current_title: likelyTitle || headline, current_company: company, company_url: companyUrl(link.href) };
+        if (company && companyUrl(link.href)) candidates.push({ current_title: likelyTitle || headline, current_company: company, company_url: companyUrl(link.href) });
       }
     }
-    const patterns = [/^(.+?)\s+(?:at|@)\s+(.+)$/i, /^(.+?)\s+(?:na|no|em)\s+(.+)$/i];
-    for (const p of patterns) {
-      const m = headline.match(p); if (m) return { current_title: norm(m[1]), current_company: cleanCompany(m[2]), company_url: "" };
+    const hint=headlineAffiliation(headline);
+    const wanted=companyKey(hint?.current_company);
+    const matches=wanted?candidates.filter(x=>companyKey(x.current_company)===wanted):candidates;
+    const unique=[...new Map(matches.map(x=>[x.company_url,x])).values()];
+    if(unique.length===1)return unique[0];
+    if(unique.length>1){
+      const titleMatches=unique.filter(x=>companyKey(x.current_title)===companyKey(headline));
+      if(titleMatches.length===1)return titleMatches[0];
     }
+    if(hint)return hint;
     return { current_title: headline, current_company: "", company_url: "" };
   }
 
@@ -369,7 +367,7 @@
       companyKey(headerRole.current_company) !== companyKey(experienceRole.current_company);
     const role = conflict && experienceRole.company_url
       ? { ...experienceRole, current_title: headline }
-      : (headerRole || experienceRole);
+      : (headerRole && !headerRole.company_url && experienceRole.company_url && companyKey(headerRole.current_company) === companyKey(experienceRole.current_company) ? {...headerRole,company_url:experienceRole.company_url} : (headerRole || experienceRole));
     if (!full_name) throw new Error("Não encontrei o nome no cabeçalho do perfil. Aguarde a página carregar.");
     if (!headline) throw new Error("Não encontrei o cargo/headline no cabeçalho do perfil. Aguarde a página carregar.");
     if (!role.current_company) throw new Error("Não encontrei a empresa atual no perfil.");
