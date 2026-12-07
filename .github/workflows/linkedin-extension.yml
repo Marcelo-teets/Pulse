@@ -42,5 +42,5 @@ jobs:
       - run: node scripts/build-linkedin-extension.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: pulse-linkedin-capture-v0.9.3
+          name: pulse-linkedin-capture-v0.9.4
           path: dist/linkedin-capture/**

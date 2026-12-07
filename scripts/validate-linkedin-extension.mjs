@@ -7,7 +7,7 @@ for (const f of required) {
 }
 const manifest = JSON.parse(fs.readFileSync(`${root}/manifest.json`, "utf8"));
 if (manifest.manifest_version !== 3) throw new Error("Manifest V3 required");
-if (manifest.version !== "0.9.3") throw new Error("Expected v0.9.3");
+if (manifest.version !== "0.9.4") throw new Error("Expected v0.9.4");
 const bg = fs.readFileSync(`${root}/background.js`, "utf8");
 for (const forbidden of ["BUILD_API_TOKEN","__PULSE_EXTENSION_TOKEN__","x-extension-token"]) {
   if (bg.includes(forbidden)) throw new Error(`Static legacy credential marker found: ${forbidden}`);
@@ -18,7 +18,7 @@ if (!bg.includes("PAIR_DEVICE") || !bg.includes("x-pulse-device-token")) throw n
 if (!bg.includes("completePerson")) throw new Error("Profile completion guard missing");
 if (bg.includes("nameFromTitle")) throw new Error("Unsafe tab-title name fallback must not exist");
 if (!bg.includes("clearDeviceAuth")) throw new Error("Expired device auth recovery missing");
-if (!bg.includes("function companyIdentityUrl(") || !bg.includes('companyIdentityUrl(actual.url||"")!==expected')) throw new Error("Canonical company URL identity guard missing");
+if (!bg.includes("function companyIdentityUrl(") || !bg.includes('companyRedirectDecision(expected,identity,fallbackName,candidate.company_name)')) throw new Error("Canonical company URL identity guard missing");
 if (!bg.includes("nome canônico da empresa")) throw new Error("Canonical company-name reconciliation missing");
 if (!bg.includes("safeEndpoint") || !bg.includes('candidate.protocol==="https:"&&candidate.origin===expected.origin')) throw new Error("Pinned API endpoint guard missing");
 const content = fs.readFileSync(`${root}/content.js`, "utf8");

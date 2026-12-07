@@ -8,7 +8,7 @@
 <div class="grid"><label>Cargo atual<input id="currentTitle"></label><label>Empresa atual<input id="currentCompany"></label></div>
 <div class="small" id="capturedAt"></div><details><summary>JSON bruto</summary><pre id="jsonPreview"></pre></details><hr>
 <div class="eyebrow">EMPRESA</div><label>Nome da empresa<input id="companyName"></label><label>Site<input id="companyWebsite"></label><label>Nº / faixa de funcionários<input id="employeeCount"></label><label>Descrição<textarea id="companyDescription" rows="5"></textarea></label><div class="small" id="companyCapturedAt"></div>
-<button id="saveBtn" class="primary">Salvar no Pulse</button></section>
+<label id="redirectReview" class="hidden"><input id="redirectConfirmed" type="checkbox"> Conferi o endereço redirecionado e confirmo que é a empresa atual.</label><button id="saveBtn" class="primary">Salvar no Pulse</button></section>
 <section class="card"><div class="row"><strong>Fila local</strong><span id="outboxCount">0</span></div><button id="retryBtn" class="secondary">Reenviar pendências agora</button></section>
 <section class="card settings"><details><summary>Configuração técnica</summary><label>Endpoint<input id="apiEndpoint"></label><button id="saveSettingsBtn" class="secondary">Salvar endpoint</button></details></section>
 </main><script src="popup.js"></script></body></html>
