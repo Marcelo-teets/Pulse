@@ -1,0 +1,36 @@
+name: Pulse one-time dependency patch
+on:
+  push:
+    branches:
+      - feat/pulse-qa-intelligence-2026-10-13
+    paths:
+      - .github/workflows/dependency-refresh-once.yml
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/pulse-qa-intelligence-2026-10-13
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Upgrade affected dependencies and regenerate lock
+        run: |
+          npm install --package-lock-only --save-exact next@16.5.1 --no-fund --no-audit
+          npm update zod --package-lock-only --no-fund --no-audit
+      - name: Verify clean lock and security
+        run: |
+          npm ci --no-fund --no-audit
+          npm audit --omit=dev --audit-level=high
+      - name: Save reviewed dependency patch on candidate branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git diff --cached --exit-code && exit 0 || true
+          git commit -m "fix(deps): patch Next.js and Zod advisories"
+          git push origin HEAD:feat/pulse-qa-intelligence-2026-10-13
